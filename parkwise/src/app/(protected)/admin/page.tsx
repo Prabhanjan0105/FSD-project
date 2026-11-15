@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { auth } from "@/lib/auth";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui";
 import {
@@ -10,9 +11,25 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 
-export default async function AdminPage() {
+async function AdminGreeting() {
   const session = await auth();
+  return (
+    <p className="mt-1 text-gray-500">
+      Welcome back, {session?.user?.name}. Manage your campus parking
+      enforcement system.
+    </p>
+  );
+}
 
+function GreetingFallback() {
+  return (
+    <p className="mt-1 text-gray-500">
+      Welcome back. Manage your campus parking enforcement system.
+    </p>
+  );
+}
+
+export default function AdminPage() {
   const cards = [
     {
       title: "Users",
@@ -64,10 +81,9 @@ export default async function AdminPage() {
         <h1 className="text-2xl font-bold text-gray-900">
           Admin Dashboard
         </h1>
-        <p className="mt-1 text-gray-500">
-          Welcome back, {session?.user?.name}. Manage your campus parking
-          enforcement system.
-        </p>
+        <Suspense fallback={<GreetingFallback />}>
+          <AdminGreeting />
+        </Suspense>
       </div>
 
       <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">

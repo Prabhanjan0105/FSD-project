@@ -1,9 +1,7 @@
-import { auth } from "@/lib/auth";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui";
 import { DollarSign } from "lucide-react";
 
-export default async function FinancePage() {
-  const session = await auth();
+export default function FinancePage() {
 
   return (
     <div>
