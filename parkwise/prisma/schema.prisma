@@ -1,0 +1,298 @@
+// Parkwise — Campus Parking Enforcement & Appeals Platform
+// Prisma Schema — All core tables
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ─── Enums ──────────────────────────────────────────────────────────
+
+enum Role {
+  ADMIN
+  ENFORCEMENT
+  REVIEWER
+  OWNER
+  FINANCE
+}
+
+enum ViolationStatus {
+  DRAFT
+  SUBMITTED
+  NEEDS_REVIEW
+  REJECTED
+  APPROVED
+  WARNING_ISSUED
+  FINE_ISSUED
+  APPEALED
+  APPEAL_UPHELD
+  APPEAL_REJECTED
+  PAID
+  WAIVED
+  EXPIRED
+}
+
+enum ReviewAction {
+  APPROVED
+  REJECTED
+  CLARIFICATION_REQUESTED
+}
+
+enum AppealStatus {
+  PENDING
+  UPHELD
+  REJECTED
+}
+
+enum PaymentStatus {
+  PENDING
+  RECORDED
+  CONFIRMED
+  REFUNDED
+}
+
+enum NotificationChannel {
+  IN_APP
+  EMAIL
+}
+
+enum DeliveryStatus {
+  PENDING
+  SENT
+  DELIVERED
+  FAILED
+}
+
+enum PermitStatus {
+  ACTIVE
+  EXPIRED
+  SUSPENDED
+  NONE
+}
+
+enum Severity {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+// ─── Models ─────────────────────────────────────────────────────────
+
+model User {
+  id              String   @id @default(cuid())
+  collegeIdentity String?  @unique @map("college_identity")
+  name            String
+  email           String   @unique
+  passwordHash    String?  @map("password_hash")
+  role            Role     @default(OWNER)
+  campusScope     String?  @map("campus_scope")
+  active          Boolean  @default(true)
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+
+  // Relations
+  reportedViolations Violation[]    @relation("Reporter")
+  reviewedViolations Violation[]    @relation("ViolationReviewer")
+  reviews            Review[]
+  appeals            Appeal[]       @relation("AppealOwner")
+  appealDecisions    Appeal[]       @relation("AppealDecider")
+  notifications      Notification[]
+  auditLogs          AuditLog[]
+
+  @@map("users")
+}
+
+model Vehicle {
+  id              String       @id @default(cuid())
+  normalizedPlate String       @unique @map("normalized_plate")
+  displayPlate    String       @map("display_plate")
+  ownerReference  String?      @map("owner_reference")
+  vehicleType     String?      @map("vehicle_type")
+  permitStatus    PermitStatus @default(NONE) @map("permit_status")
+  allowedZoneId   String?      @map("allowed_zone_id")
+  permitValidFrom DateTime?    @map("permit_valid_from")
+  permitValidUntil DateTime?   @map("permit_valid_until")
+  active          Boolean      @default(true)
+  createdAt       DateTime     @default(now()) @map("created_at")
+  updatedAt       DateTime     @updatedAt @map("updated_at")
+
+  // Relations
+  allowedZone ParkingZone? @relation(fields: [allowedZoneId], references: [id])
+  violations  Violation[]
+
+  @@map("vehicles")
+}
+
+model ParkingZone {
+  id           String   @id @default(cuid())
+  code         String   @unique
+  name         String
+  description  String?
+  mapReference String?  @map("map_reference")
+  active       Boolean  @default(true)
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  // Relations
+  vehicles   Vehicle[]
+  violations Violation[]
+
+  @@map("parking_zones")
+}
+
+model ViolationType {
+  id            String   @id @default(cuid())
+  code          String   @unique
+  name          String
+  description   String?
+  severity      Severity @default(MEDIUM)
+  warningAmount Decimal? @map("warning_amount") @db.Decimal(10, 2)
+  fineAmount    Decimal? @map("fine_amount") @db.Decimal(10, 2)
+  active        Boolean  @default(true)
+
+  // Relations
+  violations Violation[]
+
+  @@map("violation_types")
+}
+
+model Violation {
+  id              String          @id @default(cuid())
+  vehicleId       String?         @map("vehicle_id")
+  reporterId      String          @map("reporter_id")
+  zoneId          String          @map("zone_id")
+  violationTypeId String          @map("violation_type_id")
+  plateInput      String?         @map("plate_input")
+  occurredAt      DateTime        @map("occurred_at")
+  submittedAt     DateTime?       @map("submitted_at")
+  status          ViolationStatus @default(DRAFT)
+  notes           String?
+  fineAmount      Decimal?        @map("fine_amount") @db.Decimal(10, 2)
+  dueAt           DateTime?       @map("due_at")
+  reviewerId      String?         @map("reviewer_id")
+  createdAt       DateTime        @default(now()) @map("created_at")
+  updatedAt       DateTime        @updatedAt @map("updated_at")
+
+  // Relations
+  vehicle       Vehicle?       @relation(fields: [vehicleId], references: [id])
+  reporter      User           @relation("Reporter", fields: [reporterId], references: [id])
+  zone          ParkingZone    @relation(fields: [zoneId], references: [id])
+  violationType ViolationType  @relation(fields: [violationTypeId], references: [id])
+  reviewer      User?          @relation("ViolationReviewer", fields: [reviewerId], references: [id])
+  evidenceFiles EvidenceFile[]
+  reviews       Review[]
+  appeals       Appeal[]
+  payments      Payment[]
+  notifications Notification[]
+
+  @@map("violations")
+}
+
+model EvidenceFile {
+  id               String    @id @default(cuid())
+  violationId      String    @map("violation_id")
+  objectKey        String    @map("object_key")
+  originalFilename String    @map("original_filename")
+  contentType      String    @map("content_type")
+  fileSize         Int       @map("file_size")
+  checksum         String?
+  capturedAt       DateTime? @map("captured_at")
+  retentionUntil   DateTime? @map("retention_until")
+  deletedAt        DateTime? @map("deleted_at")
+
+  // Relations
+  violation Violation @relation(fields: [violationId], references: [id], onDelete: Cascade)
+
+  @@map("evidence_files")
+}
+
+model Review {
+  id             String       @id @default(cuid())
+  violationId    String       @map("violation_id")
+  reviewerId     String       @map("reviewer_id")
+  action         ReviewAction
+  reason         String?
+  previousStatus ViolationStatus @map("previous_status")
+  newStatus      ViolationStatus @map("new_status")
+  createdAt      DateTime     @default(now()) @map("created_at")
+
+  // Relations
+  violation Violation @relation(fields: [violationId], references: [id], onDelete: Cascade)
+  reviewer  User      @relation(fields: [reviewerId], references: [id])
+
+  @@map("reviews")
+}
+
+model Appeal {
+  id             String       @id @default(cuid())
+  violationId    String       @map("violation_id")
+  ownerId        String       @map("owner_id")
+  reason         String
+  status         AppealStatus @default(PENDING)
+  decidedById    String?      @map("decided_by")
+  decisionReason String?      @map("decision_reason")
+  submittedAt    DateTime     @default(now()) @map("submitted_at")
+  decidedAt      DateTime?    @map("decided_at")
+
+  // Relations
+  violation Violation @relation(fields: [violationId], references: [id], onDelete: Cascade)
+  owner     User      @relation("AppealOwner", fields: [ownerId], references: [id])
+  decidedBy User?     @relation("AppealDecider", fields: [decidedById], references: [id])
+
+  @@map("appeals")
+}
+
+model Payment {
+  id                String        @id @default(cuid())
+  violationId       String        @map("violation_id")
+  amount            Decimal       @db.Decimal(10, 2)
+  status            PaymentStatus @default(PENDING)
+  externalReference String?       @map("external_reference")
+  paidAt            DateTime?     @map("paid_at")
+  createdAt         DateTime      @default(now()) @map("created_at")
+
+  // Relations
+  violation Violation @relation(fields: [violationId], references: [id], onDelete: Cascade)
+
+  @@map("payments")
+}
+
+model Notification {
+  id             String              @id @default(cuid())
+  recipientId    String              @map("recipient_id")
+  violationId    String?             @map("violation_id")
+  channel        NotificationChannel @default(IN_APP)
+  template       String
+  deliveryStatus DeliveryStatus      @default(PENDING) @map("delivery_status")
+  sentAt         DateTime?           @map("sent_at")
+  createdAt      DateTime            @default(now()) @map("created_at")
+
+  // Relations
+  recipient User       @relation(fields: [recipientId], references: [id])
+  violation Violation? @relation(fields: [violationId], references: [id], onDelete: SetNull)
+
+  @@map("notifications")
+}
+
+model AuditLog {
+  id                    String   @id @default(cuid())
+  actorId               String?  @map("actor_id")
+  action                String
+  entityType            String   @map("entity_type")
+  entityId              String   @map("entity_id")
+  previousValueReference String? @map("previous_value_reference")
+  newValueReference     String?  @map("new_value_reference")
+  reason                String?
+  createdAt             DateTime @default(now()) @map("created_at")
+
+  // Relations
+  actor User? @relation(fields: [actorId], references: [id])
+
+  @@map("audit_logs")
+}
+

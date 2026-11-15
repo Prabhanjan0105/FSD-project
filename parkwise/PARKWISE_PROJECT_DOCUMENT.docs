@@ -1,0 +1,890 @@
+# PARKWISE
+## Campus Parking Enforcement and Appeals Platform
+
+Document version: 1.0
+Date: 14 November 2026
+Project type: College campus parking management system
+Status: Product and technical specification
+
+---
+
+## 1. Executive Summary
+
+Many vehicles on college campuses are parked outside marked bays, in restricted zones, or in locations that block access. Parkwise is a campus parking enforcement platform that helps authorized staff document these violations, allows college reviewers to verify them, notifies vehicle owners, and provides a fair appeals process.
+
+The first release is a warning-only pilot. A photo or automated plate match must never create a final fine without human verification. Real fines, payment collection, and automatic plate recognition should be considered only after the college validates the workflow and approves the required policies.
+
+---
+
+## 2. Problem Statement
+
+The college currently has limited visibility into parking violations and may rely on informal reporting or manual records. This can lead to:
+
+- Inconsistent enforcement
+- Missing or unclear evidence
+- Difficulty identifying vehicle owners
+- Delayed communication
+- No consistent appeal process
+- Poor reporting and accountability
+- Privacy risks from uncontrolled photographs and vehicle data
+
+Parkwise provides one controlled process from report creation to review, notification, appeal, and audit history.
+
+---
+
+## 3. Goals
+
+### Primary goals
+
+1. Make it fast for authorized staff to report a parking violation from a phone.
+2. Give reviewers a clear queue for verifying reports.
+3. Connect vehicles to college-managed records without exposing unnecessary personal data.
+4. Notify vehicle owners clearly and consistently.
+5. Provide an accessible appeal process.
+6. Record every important action for accountability.
+7. Protect vehicle, identity, and evidence data.
+8. Begin with a warning-only pilot before enabling real fines.
+
+### Non-goals for the first release
+
+- Automatic fines without human review
+- Facial recognition
+- Public reporting by all students
+- Automatic towing decisions
+- Predictive or behavioral enforcement
+- Complex payment processing
+- Native mobile applications
+- Sharing vehicle data outside the college
+
+---
+
+## 4. Users and Permissions
+
+### Admin
+
+The admin manages system configuration and access.
+
+Permissions:
+
+- Create and deactivate users
+- Assign roles
+- Import and update vehicle records
+- Create parking zones
+- Configure violation types
+- Configure warning and fine rules
+- View reports and audit logs
+- Configure retention settings
+
+### Enforcement Staff
+
+Enforcement staff document parking violations in the field.
+
+Permissions:
+
+- View assigned parking zones
+- Search permitted vehicles
+- Create violation reports
+- Capture or upload evidence photos
+- View their own submitted reports
+- See report status
+
+They must not approve their own reports or change final enforcement decisions.
+
+### Reviewer
+
+The reviewer verifies evidence and makes an enforcement decision.
+
+Permissions:
+
+- View the review queue
+- View evidence for assigned cases
+- Confirm or correct vehicle matches
+- Approve reports
+- Reject reports
+- Request clarification
+- Issue warnings
+- Approve or reject appeals
+
+A reviewer should not approve a report they submitted themselves. Appeals should be handled independently where possible.
+
+### Vehicle Owner
+
+The vehicle owner views their own violations and appeals.
+
+Permissions:
+
+- View their registered vehicles
+- View their own warnings and fines
+- View evidence related to their cases
+- Submit an appeal
+- Upload appeal evidence
+- View appeal decisions
+- View payment status
+
+### Finance Officer
+
+The finance officer manages payment records after the college approves a payment process.
+
+Permissions:
+
+- View approved fine records
+- Record external payments
+- View receipts and payment references
+- Export payment reports
+
+---
+
+## 5. End-to-End Product Workflow
+
+### Step 1: Configure the system
+
+An admin creates:
+
+- Parking zones
+- Zone descriptions and locations
+- Violation types
+- Warning and fine rules
+- Staff accounts
+- Reviewer accounts
+- Data retention periods
+
+### Step 2: Import vehicle records
+
+The college provides an approved vehicle file or connects an existing college system. Each vehicle record should contain only the required fields:
+
+- Vehicle ID
+- Normalized registration or plate number
+- Owner or student reference
+- Vehicle type, if required
+- Permit status
+- Allowed zone
+- Permit start and end dates
+- Active or inactive status
+
+The import process must validate records before applying changes and show errors to the admin.
+
+### Step 3: Capture a violation
+
+An authorized staff member:
+
+1. Signs in.
+2. Selects or confirms their assigned zone.
+3. Takes a photo using the phone camera.
+4. Enters or scans the vehicle plate.
+5. Selects the violation type.
+6. Adds an optional note.
+7. Submits the report.
+
+The application stores the capture time, upload time, reporter, zone, evidence reference, and report details.
+
+### Step 4: Match the vehicle
+
+The system searches the college vehicle records using a normalized plate value. A future plate-recognition service may suggest a match, but the result must include a confidence value and require human confirmation.
+
+If no match is found, the report enters a clarification queue. It must not automatically create a fine.
+
+### Step 5: Review the evidence
+
+A reviewer checks:
+
+- The image is readable and relevant.
+- The vehicle is correctly identified.
+- The selected zone is correct.
+- The violation type matches the evidence.
+- The report is not a duplicate.
+- The evidence was collected within the allowed policy.
+
+The reviewer can reject, approve, or request clarification.
+
+### Step 6: Notify the owner
+
+After approval, the system sends an in-app notification and, where permitted, an email. The message should include:
+
+- Report number
+- Date and location
+- Violation type
+- Evidence access
+- Warning or fine status
+- Appeal deadline
+- Appeal link
+- Contact information for support
+
+### Step 7: Appeal
+
+The owner can submit an appeal before the configured deadline. They provide a reason and may upload supporting evidence.
+
+The appeal reviewer records:
+
+- Decision
+- Reason
+- Decision date
+- Reviewer
+- Any adjusted amount or waived outcome
+
+### Step 8: Payment or waiver
+
+The first pilot should record warnings and decisions only. If the college later enables fines, payment can initially be recorded using an external receipt or approved college finance reference.
+
+A payment provider should not be integrated until the college confirms the provider, data handling, refund policy, and reconciliation process.
+
+### Step 9: Audit and retention
+
+Every sensitive action is stored in the audit history. Evidence and personal data are deleted according to the approved retention policy unless a legal or administrative hold applies.
+
+---
+
+## 6. Functional Requirements
+
+### Authentication
+
+- Support college single sign-on when available.
+- Support role assignment and account deactivation.
+- Require stronger authentication for admins and reviewers where possible.
+- Expire inactive sessions.
+
+### Vehicle management
+
+- Import vehicles from CSV or approved college data.
+- Validate required fields and duplicate plates.
+- Preview changes before importing.
+- Keep an import history.
+- Allow vehicle status and permit dates to change.
+- Avoid displaying owner details to roles that do not need them.
+
+### Parking zones
+
+- Create, update, and deactivate zones.
+- Store a zone code and description.
+- Optionally store map coordinates or a map reference.
+- Associate rules and permitted vehicle groups with zones.
+
+### Violation reporting
+
+- Capture a photo from a mobile device.
+- Accept only supported image types.
+- Limit image file size.
+- Require plate, zone, violation type, and occurrence time.
+- Allow a note.
+- Support retry if upload fails.
+- Prevent accidental duplicate submissions.
+
+### Review queue
+
+- Filter by status, zone, date, and violation type.
+- Search by report ID or plate.
+- Display evidence privately.
+- Show related violation history where permitted.
+- Provide approve, reject, and clarification actions.
+- Require a reason for rejection or modification.
+
+### Notifications
+
+- Create an in-app notification for every owner-facing decision.
+- Track delivery status for email notifications.
+- Avoid relying on email alone for important deadlines.
+- Record notification timestamps.
+
+### Appeals
+
+- Allow appeals before the deadline.
+- Support a text explanation and optional attachments.
+- Prevent the owner from editing an appeal after final submission unless reopened.
+- Require an independent decision where possible.
+- Notify the owner of the outcome.
+
+### Audit logs
+
+Record:
+
+- Actor
+- Role
+- Action
+- Entity type
+- Entity ID
+- Previous status
+- New status
+- Reason
+- Timestamp
+- Request or device metadata where legally appropriate
+
+Audit records should be append-only for normal users.
+
+---
+
+## 7. Recommended Technology Stack
+
+### Frontend
+
+- Next.js
+- React
+- TypeScript
+- Tailwind CSS
+- shadcn/ui or another accessible component system
+
+Next.js provides the page framework, routing, server integration, and production build system. TypeScript reduces errors in the workflow and database contracts.
+
+### Backend
+
+- Next.js route handlers for the initial API
+- A separate server-side service layer for business rules
+- Zod for request and form validation
+
+Domain logic should not be placed directly inside visual components. This allows the backend to become a separate API later if required.
+
+### Database
+
+- PostgreSQL
+- Prisma ORM
+
+PostgreSQL is appropriate because the application has related users, vehicles, violations, reviews, appeals, notifications, and audit records. Prisma provides typed access and migrations.
+
+Supabase is a practical student-project alternative because it can provide PostgreSQL, authentication, and object storage in one service.
+
+### Authentication
+
+Preferred order:
+
+1. College SSO through OIDC or SAML
+2. Supabase Auth for a controlled prototype
+3. Email and password only for local development
+
+Do not create a custom authentication system for production unless there is a specific requirement.
+
+### File storage
+
+- Private AWS S3
+- Cloudflare R2
+- Supabase Storage
+
+Evidence images should not be stored in public URLs. Store only an object key and metadata in the database, then generate short-lived signed URLs for authorized viewing.
+
+### Notifications
+
+- College SMTP or approved email provider
+- In-app notification records
+- Push notifications only in a later phase
+
+### Deployment
+
+- Vercel or an approved managed host for the Next.js application
+- Managed PostgreSQL
+- Managed private object storage
+- HTTPS
+- Environment variables for secrets
+- Automated backups
+- Error monitoring with Sentry or an approved equivalent
+
+### Testing
+
+- Vitest for domain and utility logic
+- Playwright for browser workflows
+- ESLint for code quality
+- TypeScript strict checking
+- Accessibility checks and manual keyboard testing
+
+---
+
+## 8. High-Level Architecture
+
+The system has five main layers:
+
+1. Browser interface: responsive Next.js pages for staff, reviewers, owners, and admins.
+2. Server routes: authentication checks, request validation, and API responses.
+3. Domain services: violation submission, review decisions, appeal decisions, notifications, and retention rules.
+4. PostgreSQL: users, vehicles, reports, reviews, appeals, notifications, and audit history.
+5. Private object storage: evidence and appeal attachments.
+
+Data flow:
+
+Staff device -> Next.js interface -> authenticated server route -> validation -> domain service -> PostgreSQL and private object storage -> reviewer queue -> owner notification -> appeal workflow -> audit log.
+
+---
+
+## 9. Core Data Model
+
+### users
+
+- id
+- college_identity
+- name
+- email
+- role
+- campus_scope
+- active
+- created_at
+- updated_at
+
+### vehicles
+
+- id
+- normalized_plate
+- display_plate
+- owner_reference
+- vehicle_type
+- permit_status
+- allowed_zone_id
+- permit_valid_from
+- permit_valid_until
+- active
+- created_at
+- updated_at
+
+### parking_zones
+
+- id
+- code
+- name
+- description
+- map_reference
+- active
+- created_at
+- updated_at
+
+### violation_types
+
+- id
+- code
+- name
+- description
+- severity
+- warning_amount
+- fine_amount
+- active
+
+### violations
+
+- id
+- vehicle_id
+- reporter_id
+- zone_id
+- violation_type_id
+- occurred_at
+- submitted_at
+- status
+- notes
+- fine_amount
+- due_at
+- reviewer_id
+- created_at
+- updated_at
+
+### evidence_files
+
+- id
+- violation_id
+- object_key
+- original_filename
+- content_type
+- file_size
+- checksum
+- captured_at
+- retention_until
+- deleted_at
+
+### reviews
+
+- id
+- violation_id
+- reviewer_id
+- action
+- reason
+- previous_status
+- new_status
+- created_at
+
+### appeals
+
+- id
+- violation_id
+- owner_id
+- reason
+- status
+- decided_by
+- decision_reason
+- submitted_at
+- decided_at
+
+### payments
+
+- id
+- violation_id
+- amount
+- status
+- external_reference
+- paid_at
+- created_at
+
+### notifications
+
+- id
+- recipient_id
+- violation_id
+- channel
+- template
+- delivery_status
+- sent_at
+- created_at
+
+### audit_logs
+
+- id
+- actor_id
+- action
+- entity_type
+- entity_id
+- previous_value_reference
+- new_value_reference
+- reason
+- created_at
+
+---
+
+## 10. Violation State Machine
+
+Allowed initial states:
+
+- draft
+- submitted
+- needs_review
+- rejected
+- approved
+- warning_issued
+- fine_issued
+- appealed
+- appeal_upheld
+- appeal_rejected
+- paid
+- waived
+- expired
+
+Rules:
+
+- A draft can be submitted by its creator.
+- A submitted report can enter review.
+- A reviewer can approve, reject, or request clarification.
+- A reporter cannot approve their own report.
+- An approved warning can become appealed if the owner submits an appeal.
+- An appeal decision must be recorded with a reason.
+- A fine cannot become paid without a payment record or approved external reference.
+- Status transitions must be validated on the server.
+
+---
+
+## 11. API Surface
+
+Suggested endpoints:
+
+- `POST /api/auth/session`
+- `GET /api/vehicles`
+- `POST /api/vehicles/import`
+- `GET /api/parking-zones`
+- `POST /api/parking-zones`
+- `GET /api/violation-types`
+- `POST /api/violations`
+- `GET /api/violations`
+- `GET /api/violations/:id`
+- `POST /api/violations/:id/evidence`
+- `POST /api/violations/:id/review`
+- `GET /api/appeals`
+- `POST /api/violations/:id/appeal`
+- `POST /api/appeals/:id/decision`
+- `GET /api/notifications`
+- `GET /api/audit-logs`
+- `GET /api/reports/summary`
+
+Every endpoint must perform server-side authentication, authorization, input validation, and audit logging where appropriate.
+
+---
+
+## 12. Security and Privacy
+
+Before using real college data:
+
+- Obtain written college approval.
+- Define the purpose and legal or policy basis for collection.
+- Publish a privacy notice.
+- Define who can access plates, owner identity, and evidence.
+- Use HTTPS for all traffic.
+- Encrypt database and storage data at rest.
+- Keep evidence objects private.
+- Use short-lived signed URLs.
+- Validate image content type and size.
+- Add rate limiting.
+- Protect sessions and cookies.
+- Add role checks on the server, not only in the user interface.
+- Do not use face recognition.
+- Mask plates and identity details when full values are unnecessary.
+- Define evidence retention and deletion schedules.
+- Test backup deletion behavior where required.
+- Maintain an incident response process.
+- Support accessibility requirements such as WCAG 2.2 AA.
+
+---
+
+## 13. Implementation Phases
+
+### Phase 1: Policy and discovery
+
+- Interview campus security, administration, finance, and students.
+- Confirm rules and violation categories.
+- Confirm appeal deadlines and decision authority.
+- Confirm data retention requirements.
+- Confirm vehicle import format.
+- Select one pilot parking zone.
+
+Deliverable: approved requirements and policy document.
+
+### Phase 2: UX and technical design
+
+- Create mobile staff flow.
+- Create reviewer queue flow.
+- Create owner appeal flow.
+- Define schema and status transitions.
+- Define permissions matrix.
+- Define API contracts.
+- Define acceptance criteria.
+
+Deliverable: wireframes, schema, API contract, and permission matrix.
+
+### Phase 3: Application foundation
+
+- Set up Next.js and TypeScript.
+- Configure authentication.
+- Configure PostgreSQL and Prisma.
+- Configure migrations.
+- Configure private evidence storage.
+- Add server-side authorization.
+- Add logging and environment configuration.
+- Add linting and CI.
+
+Deliverable: deployable authenticated shell.
+
+### Phase 4: Reporting MVP
+
+- Vehicle search.
+- Parking zone selection.
+- Violation type selection.
+- Mobile photo capture.
+- Evidence upload.
+- Draft and submission flow.
+- Staff report history.
+
+Deliverable: staff can submit a complete report.
+
+### Phase 5: Review and warning workflow
+
+- Reviewer queue.
+- Evidence viewer.
+- Vehicle confirmation.
+- Duplicate detection.
+- Approve, reject, and clarification actions.
+- Warning notification.
+- Audit history.
+
+Deliverable: warning-only enforcement workflow.
+
+### Phase 6: Owner and appeal workflow
+
+- Owner dashboard.
+- Violation detail page.
+- Evidence access.
+- Appeal form.
+- Appeal attachment upload.
+- Appeal decision.
+- Owner notification.
+
+Deliverable: complete due-process flow.
+
+### Phase 7: Administration
+
+- Vehicle import and preview.
+- Zone configuration.
+- Violation rule configuration.
+- User and role administration.
+- Reports and exports.
+- Retention tools.
+
+Deliverable: college staff can operate the system without developer assistance.
+
+### Phase 8: Pilot
+
+- Run one zone in warning-only mode.
+- Train staff and reviewers.
+- Monitor false matches and duplicate reports.
+- Measure review time and appeal rate.
+- Collect student and staff feedback.
+
+Deliverable: pilot evaluation report.
+
+### Phase 9: Production hardening
+
+- Security review.
+- Accessibility review.
+- Load testing.
+- Backup restoration test.
+- Retention deletion test.
+- Monitoring and alerting.
+- Incident response plan.
+- Staff training.
+
+Deliverable: production readiness approval.
+
+### Phase 10: Optional automation
+
+- Evaluate whether manual plate entry is too slow.
+- Add plate recognition only as a suggestion tool.
+- Use confidence thresholds.
+- Require manual confirmation.
+- Keep correction and override actions.
+- Re-evaluate privacy and legal requirements.
+
+Deliverable: optional assisted identification, never automatic punishment.
+
+---
+
+## 14. Testing Strategy
+
+### Unit tests
+
+- Plate normalization
+- Duplicate detection
+- Fine calculation
+- Status transitions
+- Permission checks
+- Retention calculations
+- Import validation
+- Notification templates
+
+### Integration tests
+
+- Database writes and migrations
+- Private evidence access
+- Vehicle import
+- Review decisions
+- Appeal decisions
+- Audit log creation
+
+### End-to-end tests
+
+1. Staff signs in and submits a report.
+2. Reviewer sees the report in the queue.
+3. Reviewer approves the report.
+4. Owner receives the notification.
+5. Owner views evidence.
+6. Owner submits an appeal.
+7. Reviewer decides the appeal.
+8. Audit history contains each decision.
+
+### Security tests
+
+- Unauthorized evidence access
+- Role escalation
+- Malformed uploads
+- Excessive upload size
+- Duplicate submissions
+- Session expiry
+- Rate limiting
+- Cross-campus data access
+
+### Accessibility tests
+
+- Keyboard-only navigation
+- Screen-reader labels
+- Color contrast
+- Focus indicators
+- Mobile layout
+- Error messages
+- Touch target sizes
+
+---
+
+## 15. Success Criteria
+
+The MVP is successful when:
+
+- A staff member can submit a complete report from a phone in under two minutes.
+- A reviewer can verify a report without leaving the application.
+- No warning or fine is issued without a human decision.
+- Vehicle owners can understand why a report was created.
+- Vehicle owners can submit an appeal.
+- Every status change is attributable and auditable.
+- Evidence is accessible only to authorized users.
+- The pilot has an acceptable false-match and false-violation rate approved by the college.
+- Evidence is deleted according to the approved retention policy.
+
+---
+
+## 16. Risks and Mitigations
+
+### False reports
+
+Mitigation: mandatory evidence, reviewer approval, duplicate detection, warnings before fines, and appeals.
+
+### Incorrect vehicle matching
+
+Mitigation: normalized plate search, manual confirmation, confidence scores for future recognition, and correction tools.
+
+### Privacy exposure
+
+Mitigation: private storage, role-based access, masking, retention controls, audit logs, and privacy review.
+
+### Staff adoption problems
+
+Mitigation: mobile-first capture, short forms, training, pilot feedback, and clear zone rules.
+
+### Data quality problems
+
+Mitigation: import preview, validation errors, duplicate detection, and controlled administrator updates.
+
+### Abuse of reporting
+
+Mitigation: restrict reporting to authorized staff, rate limits, audit records, and supervisor review.
+
+### Overbuilding too early
+
+Mitigation: deliver warning-only reporting and review first; defer payments and automation until the pilot proves the need.
+
+---
+
+## 17. Recommended Initial Build Order
+
+1. Authentication and role model
+2. Parking zones and violation types
+3. Vehicle import and lookup
+4. Staff report creation
+5. Private evidence upload
+6. Reviewer queue
+7. Approve/reject workflow
+8. Warning notifications
+9. Owner dashboard
+10. Appeals
+11. Audit logs
+12. Reports and administration
+13. Pilot testing
+14. Optional payment and plate-recognition evaluation
+
+---
+
+## 18. Current Prototype Status
+
+The current workspace contains a Next.js prototype with:
+
+- Responsive operations dashboard
+- Staff violation reporting modal
+- Review queue
+- Approve and reject actions
+- Warning-only workflow language
+- Appeals view
+- Audit activity view
+- Local browser-memory state
+- Original dependency-free prototype preserved separately
+
+The prototype is not yet a production enforcement system. It does not currently provide real authentication, database persistence, private cloud storage, college SSO, or production notifications.
+
+---
+
+## 19. Final Recommendation
+
+Build Parkwise as a warning-only, human-reviewed campus operations tool first. The most important technical feature is not automatic plate recognition; it is a trustworthy workflow with clear evidence, restricted access, review decisions, owner notification, appeals, and audit history.
+
+Once the college validates the process, the system can safely expand to real fines, payment records, deeper administration, and optional computer-vision assistance.
