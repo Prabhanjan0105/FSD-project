@@ -39,6 +39,7 @@ export async function createZone(input: CreateParkingZoneInput) {
       name: input.name,
       description: input.description ?? null,
       mapReference: input.mapReference ?? null,
+      totalSlots: 50,
       active: true,
       createdAt: new Date(),
       updatedAt: new Date(),

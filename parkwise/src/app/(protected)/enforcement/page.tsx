@@ -9,6 +9,7 @@ import {
   CheckCircle2,
   ChevronRight,
   ShieldAlert,
+  Sparkles,
 } from "lucide-react";
 import {
   Button,
@@ -64,96 +65,107 @@ export default function EnforcementDashboard() {
       {/* Header banner */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">Enforcement Dashboard</h1>
+          <h1 className="text-2xl font-bold text-gray-900 flex items-center gap-2">
+            🛡️ Enforcement Dashboard
+          </h1>
           <p className="mt-1 text-sm text-gray-500">
-            Document campus parking infractions. Phase 1 operates under a human-reviewed warning pilot.
+            Document campus parking infractions. Phase 1 operates under a human-reviewed warning pilot 🚧
           </p>
         </div>
         <Link href="/enforcement/new">
-          <Button size="lg" className="shadow-md">
+          <Button size="lg" className="shadow-lg bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700">
             <Plus className="h-5 w-5 mr-1" />
-            Report New Infraction
+            🚨 Report New Infraction
           </Button>
         </Link>
       </div>
 
       {/* Metrics */}
       <div className="grid gap-4 sm:grid-cols-3">
-        <Card>
+        <Card className="border-0 shadow-lg bg-gradient-to-br from-blue-50 to-white">
           <CardHeader className="flex flex-row items-center justify-between pb-2">
             <CardTitle className="text-sm font-medium text-gray-600">
-              Total Reports Filed
+              📊 Total Reports Filed
             </CardTitle>
-            <FileWarning className="h-5 w-5 text-blue-600" />
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-100">
+              <FileWarning className="h-5 w-5 text-blue-600" />
+            </div>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{totalSubmitted}</div>
-            <p className="text-xs text-gray-400 mt-1">Logged by your unit</p>
+            <div className="text-3xl font-bold">{totalSubmitted}</div>
+            <p className="text-xs text-blue-600 mt-1 font-medium">Logged by your unit 📝</p>
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="border-0 shadow-lg bg-gradient-to-br from-amber-50 to-white">
           <CardHeader className="flex flex-row items-center justify-between pb-2">
             <CardTitle className="text-sm font-medium text-gray-600">
-              Awaiting Verification
+              ⏳ Awaiting Verification
             </CardTitle>
-            <Clock className="h-5 w-5 text-amber-500" />
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-100">
+              <Clock className="h-5 w-5 text-amber-500" />
+            </div>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{pendingReview}</div>
-            <p className="text-xs text-amber-600 mt-1">In reviewer queue</p>
+            <div className="text-3xl font-bold">{pendingReview}</div>
+            <p className="text-xs text-amber-600 mt-1 font-medium">In reviewer queue 🔍</p>
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="border-0 shadow-lg bg-gradient-to-br from-green-50 to-white">
           <CardHeader className="flex flex-row items-center justify-between pb-2">
             <CardTitle className="text-sm font-medium text-gray-600">
-              Warnings Issued
+              ✅ Warnings Issued
             </CardTitle>
-            <CheckCircle2 className="h-5 w-5 text-green-600" />
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-green-100">
+              <CheckCircle2 className="h-5 w-5 text-green-600" />
+            </div>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{warningsIssued}</div>
-            <p className="text-xs text-green-600 mt-1">Verified by campus reviewers</p>
+            <div className="text-3xl font-bold">{warningsIssued}</div>
+            <p className="text-xs text-green-600 mt-1 font-medium">Verified by campus reviewers ✨</p>
           </CardContent>
         </Card>
       </div>
 
       {/* Recent submissions list */}
-      <Card>
+      <Card className="border-0 shadow-lg">
         <CardHeader className="flex flex-row items-center justify-between">
           <div>
-            <CardTitle>Recent Submissions</CardTitle>
+            <CardTitle className="flex items-center gap-2">
+              <span>📋</span> Recent Submissions
+            </CardTitle>
             <CardDescription>
-              Violation reports logged in the field
+              Violation reports logged in the field 🏫
             </CardDescription>
           </div>
           <Link
             href="/enforcement/new"
-            className="text-sm font-medium text-blue-600 hover:underline"
+            className="text-sm font-medium text-blue-600 hover:underline flex items-center gap-1"
           >
-            + New Report
+            <Plus className="h-3.5 w-3.5" /> New Report
           </Link>
         </CardHeader>
 
         <CardContent>
           {loading ? (
             <div className="py-12 text-center text-sm text-gray-500">
+              <span className="text-3xl block mb-2">⏳</span>
               Loading recent reports...
             </div>
           ) : violations.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-12 text-center">
-              <ShieldAlert className="h-12 w-12 text-gray-300 mb-3" />
+              <span className="text-5xl mb-3">🅿️</span>
               <h3 className="text-base font-medium text-gray-900">
                 No reports submitted yet
               </h3>
               <p className="mt-1 text-sm text-gray-500 max-w-sm">
-                Document unauthorized or improperly parked vehicles on campus to initiate review.
+                Document unauthorized or improperly parked vehicles on campus to initiate review 🔍
               </p>
               <Link href="/enforcement/new" className="mt-4">
-                <Button>
+                <Button className="bg-gradient-to-r from-blue-600 to-purple-600">
                   <Plus className="h-4 w-4 mr-1" />
-                  Create First Report
+                  🚨 Create First Report
                 </Button>
               </Link>
             </div>
@@ -162,16 +174,16 @@ export default function EnforcementDashboard() {
               {violations.map((v) => (
                 <div
                   key={v.id}
-                  className="flex items-center justify-between py-4 hover:bg-gray-50/60 rounded-md px-2 transition-colors"
+                  className="flex items-center justify-between py-4 hover:bg-blue-50/40 rounded-xl px-3 transition-all"
                 >
                   <div className="flex items-start gap-4">
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-gray-100 font-mono font-bold text-gray-800 text-sm">
+                    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-slate-800 to-slate-700 font-mono font-bold text-white text-sm shadow-lg">
                       {v.zone.code}
                     </div>
                     <div>
                       <div className="flex items-center gap-2">
                         <span className="font-semibold text-gray-900 font-mono text-base">
-                          {v.plateInput}
+                          🚘 {v.plateInput}
                         </span>
                         <span
                           className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${getStatusColor(
@@ -194,7 +206,7 @@ export default function EnforcementDashboard() {
 
                   <div className="text-right">
                     <p className="text-xs text-gray-400">
-                      {new Date(v.occurredAt).toLocaleString(undefined, {
+                      📅 {new Date(v.occurredAt).toLocaleString(undefined, {
                         month: "short",
                         day: "numeric",
                         hour: "2-digit",

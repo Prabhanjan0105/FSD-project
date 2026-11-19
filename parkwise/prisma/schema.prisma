@@ -81,6 +81,13 @@ enum Severity {
   CRITICAL
 }
 
+enum SlotStatus {
+  AVAILABLE
+  OCCUPIED
+  RESERVED
+  OUT_OF_SERVICE
+}
+
 // ─── Models ─────────────────────────────────────────────────────────
 
 model User {
@@ -122,8 +129,10 @@ model Vehicle {
   updatedAt       DateTime     @updatedAt @map("updated_at")
 
   // Relations
-  allowedZone ParkingZone? @relation(fields: [allowedZoneId], references: [id])
-  violations  Violation[]
+  allowedZone  ParkingZone?  @relation(fields: [allowedZoneId], references: [id])
+  violations   Violation[]
+  entryExits   VehicleEntryExit[]
+  parkingSlots ParkingSlot[]
 
   @@map("vehicles")
 }
@@ -134,6 +143,7 @@ model ParkingZone {
   name         String
   description  String?
   mapReference String?  @map("map_reference")
+  totalSlots   Int      @default(50) @map("total_slots")
   active       Boolean  @default(true)
   createdAt    DateTime @default(now()) @map("created_at")
   updatedAt    DateTime @updatedAt @map("updated_at")
@@ -141,8 +151,48 @@ model ParkingZone {
   // Relations
   vehicles   Vehicle[]
   violations Violation[]
+  entryExits VehicleEntryExit[]
+  slots      ParkingSlot[]
 
   @@map("parking_zones")
+}
+
+model VehicleEntryExit {
+  id          String   @id @default(cuid())
+  vehicleId   String?  @map("vehicle_id")
+  plateNumber String   @map("plate_number")
+  zoneId      String   @map("zone_id")
+  action      String   @map("action") // "ENTRY" | "EXIT"
+  timestamp   DateTime @default(now())
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  // Relations
+  vehicle     Vehicle?    @relation(fields: [vehicleId], references: [id], onDelete: SetNull)
+  zone        ParkingZone @relation(fields: [zoneId], references: [id], onDelete: Cascade)
+
+  @@map("vehicle_entry_exits")
+}
+
+model ParkingSlot {
+  id            String     @id @default(cuid())
+  slotNumber    String     @map("slot_number")
+  row           String
+  position      Int
+  zoneId        String     @map("zone_id")
+  status        SlotStatus @default(AVAILABLE)
+  vehicleId     String?    @map("vehicle_id")
+  entryTime     DateTime?  @map("entry_time")
+  reservedBy    String?    @map("reserved_by")
+  reservedUntil DateTime?  @map("reserved_until")
+  active        Boolean    @default(true)
+  updatedAt     DateTime   @updatedAt @map("updated_at")
+
+  // Relations
+  zone    ParkingZone @relation(fields: [zoneId], references: [id])
+  vehicle Vehicle?    @relation(fields: [vehicleId], references: [id])
+
+  @@unique([zoneId, slotNumber])
+  @@map("parking_slots")
 }
 
 model ViolationType {

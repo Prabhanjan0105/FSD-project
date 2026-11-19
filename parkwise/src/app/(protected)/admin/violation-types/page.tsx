@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { AlertTriangle, Plus, DollarSign } from "lucide-react";
+import { AlertTriangle, Plus, IndianRupee } from "lucide-react";
 import {
   Button,
   Input,
@@ -100,9 +100,9 @@ export default function AdminViolationTypesPage() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">Violation Types & Policy</h1>
+          <h1 className="text-2xl font-bold text-gray-900">⚠️ Violation Types & Policy</h1>
           <p className="mt-1 text-sm text-gray-500">
-            Configure infraction codes, severity levels, and base fine amounts (Warning-Only Pilot active).
+            Configure infraction codes, severity levels, and base fine amounts in ₹ (Warning-Only Pilot active).
           </p>
         </div>
         <Button onClick={() => setShowModal(true)}>
@@ -147,11 +147,11 @@ export default function AdminViolationTypesPage() {
                     <div>
                       <span className="text-xs text-gray-400 block">Fine (Post-Pilot)</span>
                       <span className="font-mono font-bold text-gray-900 text-sm">
-                        ${Number(vt.fineAmount ?? 0).toFixed(2)}
+                        ₹{Number(vt.fineAmount ?? 0).toFixed(2)}
                       </span>
                     </div>
                     <Badge variant="default" className="bg-amber-100 text-amber-800 border border-amber-200">
-                      Pilot: $0 (Warning)
+                      Pilot: ₹0 (Warning)
                     </Badge>
                   </div>
                 </div>
@@ -212,7 +212,7 @@ export default function AdminViolationTypesPage() {
               </div>
 
               <div>
-                <Label htmlFor="vtFine">Standard Fine Amount ($)</Label>
+                <Label htmlFor="vtFine">Standard Fine Amount (₹)</Label>
                 <Input
                   id="vtFine"
                   type="number"
