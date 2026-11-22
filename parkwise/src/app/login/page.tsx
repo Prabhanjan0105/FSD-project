@@ -3,7 +3,7 @@
 import { useState, Suspense } from "react";
 import { signIn } from "next-auth/react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Car, ArrowRight, Loader2 } from "lucide-react";
+import { Car, ArrowRight, Loader2, Sparkles } from "lucide-react";
 import {
   Button,
   Input,
@@ -23,6 +23,7 @@ const QUICK_ROLES = [
     pw: "admin123",
     dest: "/admin",
     badge: "Full Access",
+    emoji: "👑",
   },
   {
     role: "Enforcement",
@@ -30,6 +31,7 @@ const QUICK_ROLES = [
     pw: "officer123",
     dest: "/enforcement",
     badge: "Field Reporting",
+    emoji: "🛡️",
   },
   {
     role: "Reviewer",
@@ -37,13 +39,15 @@ const QUICK_ROLES = [
     pw: "reviewer123",
     dest: "/review",
     badge: "Verify & Warnings",
+    emoji: "🔍",
   },
   {
-    role: "Vehicle Owner (Student)",
+    role: "Student (Vehicle Owner)",
     email: "student@parkwise.edu",
     pw: "student123",
     dest: "/dashboard",
     badge: "View & Appeal",
+    emoji: "🎓",
   },
   {
     role: "Finance Officer",
@@ -51,6 +55,7 @@ const QUICK_ROLES = [
     pw: "finance123",
     dest: "/finance",
     badge: "Payment Audit",
+    emoji: "💼",
   },
 ];
 
@@ -127,37 +132,46 @@ function LoginForm() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-blue-50 to-gray-100 p-4">
-      <Card className="w-full max-w-md shadow-xl border-gray-200">
+    <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 p-4 relative overflow-hidden">
+      {/* Background parking lot decoration */}
+      <div className="absolute inset-0 opacity-5">
+        <div className="absolute top-10 left-10 text-8xl">🅿️</div>
+        <div className="absolute top-40 right-20 text-6xl">🚗</div>
+        <div className="absolute bottom-20 left-1/4 text-7xl">🏫</div>
+        <div className="absolute top-1/3 right-1/3 text-5xl">🛣️</div>
+        <div className="absolute bottom-40 right-10 text-6xl">🚙</div>
+      </div>
+
+      <Card className="w-full max-w-md shadow-2xl border-white/10 bg-white/95 backdrop-blur-xl relative z-10">
         <CardHeader className="text-center pb-4">
-          <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-blue-600 text-white shadow-md">
-            <Car className="h-8 w-8" />
+          <div className="mx-auto mb-3 flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-blue-600 to-purple-600 text-white shadow-xl shadow-blue-500/30">
+            <Car className="h-9 w-9" />
           </div>
           <CardTitle className="text-2xl font-bold tracking-tight text-gray-900">
-            Parkwise
+            🅿️ ParkWise
           </CardTitle>
-          <CardDescription>
-            Campus Parking Enforcement & Appeals Platform
+          <CardDescription className="text-sm">
+            Campus Parking Enforcement & Appeals Platform 🎓
           </CardDescription>
         </CardHeader>
 
         <form onSubmit={handleSubmit}>
           <CardContent className="space-y-4">
             {error && (
-              <div className="rounded-md bg-red-50 p-3 text-sm text-red-700 border border-red-200">
-                {error}
+              <div className="rounded-lg bg-red-50 p-3 text-sm text-red-700 border border-red-200 flex items-center gap-2">
+                <span>❌</span> {error}
               </div>
             )}
 
             {loggingInAs && (
-              <div className="flex items-center gap-2 rounded-md bg-blue-50 p-3 text-xs text-blue-700 border border-blue-200">
+              <div className="flex items-center gap-2 rounded-lg bg-blue-50 p-3 text-xs text-blue-700 border border-blue-200">
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                <span>Signing in as <strong>{loggingInAs}</strong>...</span>
+                <span>Signing in as <strong>{loggingInAs}</strong>... ✨</span>
               </div>
             )}
 
             <div>
-              <Label htmlFor="email">Email</Label>
+              <Label htmlFor="email">📧 Email</Label>
               <Input
                 id="email"
                 type="email"
@@ -171,7 +185,7 @@ function LoginForm() {
             </div>
 
             <div>
-              <Label htmlFor="password">Password</Label>
+              <Label htmlFor="password">🔑 Password</Label>
               <Input
                 id="password"
                 type="password"
@@ -185,57 +199,59 @@ function LoginForm() {
           </CardContent>
 
           <CardFooter className="flex-col gap-3 pt-2">
-            <Button type="submit" className="w-full" disabled={loading}>
+            <Button type="submit" className="w-full bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 shadow-lg shadow-blue-500/25" disabled={loading}>
               {loading && !loggingInAs ? (
                 <>
                   <Loader2 className="h-4 w-4 mr-2 animate-spin" />
                   Signing in...
                 </>
               ) : (
-                "Sign in"
+                <>🚀 Sign in</>
               )}
             </Button>
             <p className="text-xs text-gray-400 text-center">
-              Campus parking pilot • Human verification required
+              🏫 Campus parking pilot • Human verification required
             </p>
           </CardFooter>
         </form>
       </Card>
 
       {/* 1-Click Role Switcher Card */}
-      <div className="fixed bottom-4 right-4 rounded-xl border border-gray-200 bg-white p-4 shadow-2xl max-w-xs w-full">
+      <div className="fixed bottom-4 right-4 rounded-2xl border border-white/10 bg-slate-900/95 backdrop-blur-xl p-4 shadow-2xl max-w-xs w-full text-white z-20">
         <div className="flex items-center justify-between mb-2">
-          <p className="text-xs font-bold uppercase tracking-wider text-gray-600">
-            1-Click Role Switcher
+          <p className="text-xs font-bold uppercase tracking-wider text-slate-300 flex items-center gap-1.5">
+            <Sparkles className="h-3.5 w-3.5 text-purple-400" />
+            Quick Role Login
           </p>
-          <span className="text-[10px] bg-green-100 text-green-700 font-semibold px-2 py-0.5 rounded-full">
-            Dev Mode
+          <span className="text-[10px] bg-green-500/20 text-green-400 font-semibold px-2 py-0.5 rounded-full border border-green-500/30">
+            🧪 Dev Mode
           </span>
         </div>
-        <p className="text-[11px] text-gray-400 mb-3">
+        <p className="text-[11px] text-slate-500 mb-3">
           Click any role below to instantly log in:
         </p>
 
-        <div className="space-y-1.5">
+        <div className="space-y-1">
           {QUICK_ROLES.map((cred) => (
             <button
               key={cred.role}
               type="button"
               disabled={loading}
-              className="w-full flex items-center justify-between rounded-lg px-3 py-2 text-left transition-colors hover:bg-blue-50 border border-gray-100 hover:border-blue-200 group disabled:opacity-50"
+              className="w-full flex items-center justify-between rounded-xl px-3 py-2 text-left transition-all hover:bg-white/5 border border-white/5 hover:border-purple-500/30 group disabled:opacity-50"
               onClick={() => handleQuickLogin(cred.email, cred.pw, cred.dest, cred.role)}
             >
-              <div className="min-w-0 pr-2">
-                <div className="flex items-center gap-1.5">
-                  <span className="text-xs font-semibold text-gray-900 group-hover:text-blue-600">
+              <div className="min-w-0 pr-2 flex items-center gap-2">
+                <span className="text-base">{cred.emoji}</span>
+                <div>
+                  <span className="text-xs font-semibold text-slate-200 group-hover:text-purple-300 block">
                     {cred.role}
                   </span>
+                  <span className="text-[10px] text-slate-500 block truncate">
+                    {cred.email}
+                  </span>
                 </div>
-                <span className="text-[10px] text-gray-400 block truncate">
-                  {cred.email}
-                </span>
               </div>
-              <ArrowRight className="h-3.5 w-3.5 text-gray-300 group-hover:text-blue-600 shrink-0" />
+              <ArrowRight className="h-3.5 w-3.5 text-slate-600 group-hover:text-purple-400 shrink-0 transition-colors" />
             </button>
           ))}
         </div>

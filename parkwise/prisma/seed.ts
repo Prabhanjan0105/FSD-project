@@ -128,18 +128,18 @@ async function main() {
 
   console.log(`✅ Created ${zones.length} parking zones`);
 
-  // ── Violation Types ────────────────────────────────────────────
+  // ── Violation Types (₹ INR) ──────────────────────────────────
   const violationTypes = await Promise.all([
     prisma.violationType.upsert({
       where: { code: "NO_PERMIT" },
       update: {},
       create: {
         code: "NO_PERMIT",
-        name: "No Valid Permit",
+        name: "🚫 No Valid Permit",
         description: "Vehicle parked without a valid campus parking permit",
         severity: Severity.MEDIUM,
         warningAmount: 0,
-        fineAmount: 50,
+        fineAmount: 500,
       },
     }),
     prisma.violationType.upsert({
@@ -147,12 +147,12 @@ async function main() {
       update: {},
       create: {
         code: "WRONG_ZONE",
-        name: "Wrong Zone",
+        name: "📍 Wrong Zone",
         description:
           "Vehicle parked in a zone not matching their permit allocation",
-        severity: Severity.LOW,
+        severity: Severity.MEDIUM,
         warningAmount: 0,
-        fineAmount: 25,
+        fineAmount: 750,
       },
     }),
     prisma.violationType.upsert({
@@ -160,12 +160,12 @@ async function main() {
       update: {},
       create: {
         code: "RESTRICTED",
-        name: "Restricted Area",
+        name: "🚨 Restricted Area",
         description:
           "Vehicle parked in a restricted zone (emergency, loading, disabled)",
         severity: Severity.HIGH,
         warningAmount: 0,
-        fineAmount: 100,
+        fineAmount: 2000,
       },
     }),
     prisma.violationType.upsert({
@@ -173,24 +173,12 @@ async function main() {
       update: {},
       create: {
         code: "DOUBLE_PARK",
-        name: "Double Parking",
+        name: "🅿️ Double Parking",
         description:
           "Vehicle double-parked or blocking another vehicle's exit",
-        severity: Severity.HIGH,
+        severity: Severity.MEDIUM,
         warningAmount: 0,
-        fineAmount: 75,
-      },
-    }),
-    prisma.violationType.upsert({
-      where: { code: "EXPIRED_PERMIT" },
-      update: {},
-      create: {
-        code: "EXPIRED_PERMIT",
-        name: "Expired Permit",
-        description: "Vehicle permit has expired and has not been renewed",
-        severity: Severity.LOW,
-        warningAmount: 0,
-        fineAmount: 30,
+        fineAmount: 400,
       },
     }),
     prisma.violationType.upsert({
@@ -198,12 +186,12 @@ async function main() {
       update: {},
       create: {
         code: "OUTSIDE_BAY",
-        name: "Outside Marked Bay",
+        name: "↔️ Outside Marked Bay",
         description:
           "Vehicle parked outside a designated parking bay or line markings",
         severity: Severity.LOW,
         warningAmount: 0,
-        fineAmount: 20,
+        fineAmount: 300,
       },
     }),
   ]);

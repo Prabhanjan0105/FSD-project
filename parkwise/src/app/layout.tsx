@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Parkwise — Campus Parking Enforcement",
+  title: "🅿️ ParkWise — Campus Parking Enforcement",
   description:
-    "Campus parking enforcement and appeals platform for authorized staff, reviewers, and vehicle owners.",
+    "Campus parking enforcement and appeals platform for college students, staff, reviewers, and vehicle owners.",
 };
 
 export default function RootLayout({
