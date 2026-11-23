@@ -29,6 +29,13 @@ type NavItem = {
 
 const NAV_ITEMS: NavItem[] = [
   {
+    label: "Find Parking",
+    href: "/find-parking",
+    icon: <Car className="h-5 w-5" />,
+    emoji: "🅿️",
+    roles: ["ADMIN", "OWNER", "ENFORCEMENT", "REVIEWER", "FINANCE"],
+  },
+  {
     label: "Dashboard",
     href: "/dashboard",
     icon: <LayoutDashboard className="h-5 w-5" />,

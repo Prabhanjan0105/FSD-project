@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, Suspense } from "react";
+import Link from "next/link";
 import { signIn } from "next-auth/react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Car, ArrowRight, Loader2, Sparkles } from "lucide-react";
@@ -98,7 +99,7 @@ function LoginForm() {
         setLoading(false);
         setLoggingInAs(null);
       } else {
-        window.location.href = dest;
+        router.push(dest);
       }
     } catch {
       setError("An unexpected error occurred");
@@ -209,6 +210,15 @@ function LoginForm() {
                 <>🚀 Sign in</>
               )}
             </Button>
+            <div className="w-full text-center border-t border-gray-100 pt-3">
+              <Link
+                href="/find-parking"
+                className="inline-flex items-center gap-1.5 text-xs font-bold text-blue-600 hover:text-blue-800 transition-colors"
+              >
+                <span>🚗 Driver? Find available parking spots now</span>
+                <ArrowRight className="h-3 w-3" />
+              </Link>
+            </div>
             <p className="text-xs text-gray-400 text-center">
               🏫 Campus parking pilot • Human verification required
             </p>

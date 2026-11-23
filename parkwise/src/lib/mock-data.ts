@@ -6,6 +6,7 @@ import {
   AppealStatus,
   PaymentStatus,
   SlotStatus,
+  SlotType,
 } from "@prisma/client";
 
 export interface MockParkingZone {
@@ -141,6 +142,7 @@ export interface MockParkingSlot {
   position: number;
   zoneId: string;
   status: SlotStatus;
+  slotType: SlotType;
   vehicleId: string | null;
   entryTime: Date | null;
   reservedBy: string | null;
@@ -216,6 +218,13 @@ function generateZoneSlots(
         );
       }
 
+      let slotType: SlotType = SlotType.STANDARD;
+      if ((r === "A" || r === "B") && p === 1) {
+        slotType = SlotType.ACCESSIBLE;
+      } else if (r === "A" && p === 2) {
+        slotType = SlotType.EV;
+      }
+
       slots.push({
         id: `slot-${zoneCode.toLowerCase()}-${num.toLowerCase()}`,
         slotNumber: num,
@@ -223,6 +232,7 @@ function generateZoneSlots(
         position: p,
         zoneId,
         status,
+        slotType,
         vehicleId,
         entryTime,
         reservedBy,

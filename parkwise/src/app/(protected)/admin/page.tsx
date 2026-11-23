@@ -130,6 +130,14 @@ export default function AdminDashboardPage() {
     };
   }, [timeRange, zoneId, customFrom, customTo]);
 
+  // Auto-refresh analytics data periodically (10 seconds)
+  useEffect(() => {
+    const timer = setInterval(() => {
+      fetchAnalytics();
+    }, 10000);
+    return () => clearInterval(timer);
+  }, [fetchAnalytics]);
+
   const kpis = data?.kpis;
   const charts = data?.charts;
   const insights = data?.insights;
@@ -137,8 +145,9 @@ export default function AdminDashboardPage() {
 
   // Sub-module shortcuts
   const moduleShortcuts = [
+    { title: "Live Parking Map", href: "/admin/zones", icon: <MapPin className="h-4 w-4" />, count: "Interactive Bays" },
+    { title: "Driver Portal", href: "/find-parking", icon: <Car className="h-4 w-4" />, count: "Live Wayfinding" },
     { title: "Users", href: "/admin/users", icon: <Users className="h-4 w-4" />, count: "Manage Staff" },
-    { title: "Zones", href: "/admin/zones", icon: <MapPin className="h-4 w-4" />, count: "5 Sectors" },
     { title: "Vehicles", href: "/admin/vehicles", icon: <Car className="h-4 w-4" />, count: "Permits" },
     { title: "Infraction Types", href: "/admin/violation-types", icon: <AlertTriangle className="h-4 w-4" />, count: "5 Rules" },
     { title: "Review Queue", href: "/review", icon: <ClipboardCheck className="h-4 w-4" />, count: `${kpis?.pendingViolations ?? 0} Pending` },

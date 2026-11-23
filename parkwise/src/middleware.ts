@@ -13,7 +13,13 @@ const ROLE_ROUTES: Record<string, Role[]> = {
 };
 
 // Public routes that don't require authentication
-const PUBLIC_ROUTES = ["/login", "/api/auth"];
+const PUBLIC_ROUTES = [
+  "/login",
+  "/api/auth",
+  "/find-parking",
+  "/parking",
+  "/api/parking-slots",
+];
 
 export default auth((req) => {
   const { pathname } = req.nextUrl;

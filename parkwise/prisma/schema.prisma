@@ -88,6 +88,12 @@ enum SlotStatus {
   OUT_OF_SERVICE
 }
 
+enum SlotType {
+  STANDARD
+  ACCESSIBLE
+  EV
+}
+
 // ─── Models ─────────────────────────────────────────────────────────
 
 model User {
@@ -180,6 +186,7 @@ model ParkingSlot {
   position      Int
   zoneId        String     @map("zone_id")
   status        SlotStatus @default(AVAILABLE)
+  slotType      SlotType   @default(STANDARD) @map("slot_type")
   vehicleId     String?    @map("vehicle_id")
   entryTime     DateTime?  @map("entry_time")
   reservedBy    String?    @map("reserved_by")

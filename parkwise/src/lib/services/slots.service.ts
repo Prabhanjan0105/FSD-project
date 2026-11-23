@@ -1,4 +1,4 @@
-import { SlotStatus } from "@prisma/client";
+import { SlotStatus, SlotType } from "@prisma/client";
 import { db } from "@/lib/db";
 import { devDataStore, MockParkingSlot } from "@/lib/mock-data";
 
@@ -21,30 +21,76 @@ export interface ZoneAvailability {
   reserved: number;
   outOfService: number;
   occupancyPercent: number;
+  accessibleAvailable: number;
+  evAvailable: number;
+  status: "AVAILABLE" | "LIMITED" | "FULL";
+}
+
+export interface CampusOccupancyCounters {
+  total: number;
+  available: number;
+  occupied: number;
+  reserved: number;
+  outOfService: number;
+  occupancyPercent: number;
+  accessibleAvailable: number;
+  evAvailable: number;
+  lastUpdated: string;
+}
+
+export interface SlotFilterOptions {
+  status?: SlotStatus;
+  slotType?: SlotType;
+  sanitizeForDriver?: boolean;
+}
+
+// ── Live Event Bus ──────────────────────────────────────────────────
+type SlotUpdateListener = () => void;
+const slotListeners = new Set<SlotUpdateListener>();
+
+export function subscribeToSlotUpdates(cb: SlotUpdateListener): () => void {
+  slotListeners.add(cb);
+  return () => {
+    slotListeners.delete(cb);
+  };
+}
+
+export function notifySlotUpdate(): void {
+  for (const cb of slotListeners) {
+    try {
+      cb();
+    } catch {
+      // Ignore subscriber errors
+    }
+  }
 }
 
 // ── Helpers ─────────────────────────────────────────────────────────
 
-function mapPrismaSlot(r: {
-  id: string;
-  slotNumber: string;
-  row: string;
-  position: number;
-  zoneId: string;
-  status: SlotStatus;
-  vehicleId: string | null;
-  entryTime: Date | null;
-  reservedBy: string | null;
-  reservedUntil: Date | null;
-  active: boolean;
-  updatedAt: Date;
-  vehicle?: {
+function mapPrismaSlot(
+  r: {
     id: string;
-    displayPlate: string;
-    vehicleType: string | null;
-    ownerReference: string | null;
-  } | null;
-}): SlotWithVehicle {
+    slotNumber: string;
+    row: string;
+    position: number;
+    zoneId: string;
+    status: SlotStatus;
+    slotType?: SlotType;
+    vehicleId: string | null;
+    entryTime: Date | null;
+    reservedBy: string | null;
+    reservedUntil: Date | null;
+    active: boolean;
+    updatedAt: Date;
+    vehicle?: {
+      id: string;
+      displayPlate: string;
+      vehicleType: string | null;
+      ownerReference: string | null;
+    } | null;
+  },
+  sanitizeForDriver = false,
+): SlotWithVehicle {
   return {
     id: r.id,
     slotNumber: r.slotNumber,
@@ -52,22 +98,31 @@ function mapPrismaSlot(r: {
     position: r.position,
     zoneId: r.zoneId,
     status: r.status,
-    vehicleId: r.vehicleId,
+    slotType: r.slotType ?? SlotType.STANDARD,
+    vehicleId: sanitizeForDriver ? null : r.vehicleId,
     entryTime: r.entryTime,
-    reservedBy: r.reservedBy,
+    reservedBy: sanitizeForDriver ? (r.reservedBy ? "RESERVED" : null) : r.reservedBy,
     reservedUntil: r.reservedUntil,
     active: r.active,
     updatedAt: r.updatedAt,
-    vehicle: r.vehicle ?? null,
+    vehicle: sanitizeForDriver
+      ? null
+      : r.vehicle ?? null,
   };
 }
 
-function enrichMockSlot(s: MockParkingSlot): SlotWithVehicle {
-  const veh = s.vehicleId
+function enrichMockSlot(
+  s: MockParkingSlot,
+  sanitizeForDriver = false,
+): SlotWithVehicle {
+  const veh = !sanitizeForDriver && s.vehicleId
     ? devDataStore.vehicles.find((v) => v.id === s.vehicleId)
     : null;
   return {
     ...s,
+    slotType: s.slotType ?? SlotType.STANDARD,
+    vehicleId: sanitizeForDriver ? null : s.vehicleId,
+    reservedBy: sanitizeForDriver ? (s.reservedBy ? "RESERVED" : null) : s.reservedBy,
     vehicle: veh
       ? {
           id: veh.id,
@@ -88,38 +143,56 @@ const vehicleSelect = {
 
 // ── Service Functions ───────────────────────────────────────────────
 
-/** Get all slots for a zone, enriched with vehicle data */
+/** Get all slots for a zone, optionally filtered and enriched with vehicle data */
 export async function getSlotsByZone(
   zoneId: string,
+  options?: SlotFilterOptions,
 ): Promise<SlotWithVehicle[]> {
+  const sanitize = options?.sanitizeForDriver ?? false;
   try {
+    const whereClause: {
+      zoneId: string;
+      active: boolean;
+      status?: SlotStatus;
+      slotType?: SlotType;
+    } = { zoneId, active: true };
+
+    if (options?.status) whereClause.status = options.status;
+    if (options?.slotType) whereClause.slotType = options.slotType;
+
     const rows = await db.parkingSlot.findMany({
-      where: { zoneId, active: true },
+      where: whereClause,
       include: { vehicle: { select: vehicleSelect } },
       orderBy: [{ row: "asc" }, { position: "asc" }],
     });
-    return rows.map(mapPrismaSlot);
+    return rows.map((r) => mapPrismaSlot(r, sanitize));
   } catch {
     return devDataStore.slots
-      .filter((s) => s.zoneId === zoneId && s.active)
+      .filter((s) => {
+        if (s.zoneId !== zoneId || !s.active) return false;
+        if (options?.status && s.status !== options.status) return false;
+        if (options?.slotType && (s.slotType ?? SlotType.STANDARD) !== options.slotType) return false;
+        return true;
+      })
       .sort((a, b) => a.row.localeCompare(b.row) || a.position - b.position)
-      .map(enrichMockSlot);
+      .map((s) => enrichMockSlot(s, sanitize));
   }
 }
 
 /** Get a single slot by ID */
 export async function getSlotById(
   slotId: string,
+  sanitizeForDriver = false,
 ): Promise<SlotWithVehicle | null> {
   try {
     const r = await db.parkingSlot.findUnique({
       where: { id: slotId },
       include: { vehicle: { select: vehicleSelect } },
     });
-    return r ? mapPrismaSlot(r) : null;
+    return r ? mapPrismaSlot(r, sanitizeForDriver) : null;
   } catch {
     const s = devDataStore.slots.find((sl) => sl.id === slotId);
-    return s ? enrichMockSlot(s) : null;
+    return s ? enrichMockSlot(s, sanitizeForDriver) : null;
   }
 }
 
@@ -148,6 +221,7 @@ export async function updateSlotStatus(
       },
       include: { vehicle: { select: vehicleSelect } },
     });
+    notifySlotUpdate();
     return mapPrismaSlot(updated);
   } catch (err) {
     const idx = devDataStore.slots.findIndex((s) => s.id === slotId);
@@ -166,6 +240,7 @@ export async function updateSlotStatus(
       slot.reservedUntil = null;
     }
     slot.updatedAt = new Date();
+    notifySlotUpdate();
     return enrichMockSlot(slot);
   }
 }
@@ -176,7 +251,7 @@ export async function assignVehicleToSlot(
   vehicleId: string,
 ): Promise<SlotWithVehicle> {
   try {
-    return await db.$transaction(async (tx) => {
+    const result = await db.$transaction(async (tx) => {
       const slot = await tx.parkingSlot.findUnique({ where: { id: slotId } });
       if (!slot) throw new Error("Slot not found");
       if (slot.status !== SlotStatus.AVAILABLE) {
@@ -201,6 +276,8 @@ export async function assignVehicleToSlot(
       });
       return mapPrismaSlot(updated);
     });
+    notifySlotUpdate();
+    return result;
   } catch (err) {
     const idx = devDataStore.slots.findIndex((s) => s.id === slotId);
     if (idx === -1) throw new Error("Slot not found");
@@ -220,6 +297,7 @@ export async function assignVehicleToSlot(
     slot.vehicleId = vehicleId;
     slot.entryTime = new Date();
     slot.updatedAt = new Date();
+    notifySlotUpdate();
     return enrichMockSlot(slot);
   }
 }
@@ -236,6 +314,7 @@ export async function releaseSlot(slotId: string): Promise<SlotWithVehicle> {
       where: { id: slotId },
       data: { status: SlotStatus.AVAILABLE, vehicleId: null, entryTime: null },
     });
+    notifySlotUpdate();
     return { ...mapPrismaSlot({ ...updated, vehicle: null }), vehicle: null };
   } catch (err) {
     const idx = devDataStore.slots.findIndex((s) => s.id === slotId);
@@ -248,40 +327,48 @@ export async function releaseSlot(slotId: string): Promise<SlotWithVehicle> {
     slot.vehicleId = null;
     slot.entryTime = null;
     slot.updatedAt = new Date();
+    notifySlotUpdate();
     return { ...slot, vehicle: null };
   }
 }
 
 /** Search slots by slot number or vehicle plate */
-export async function searchSlots(query: string): Promise<SlotWithVehicle[]> {
+export async function searchSlots(
+  query: string,
+  sanitizeForDriver = false,
+): Promise<SlotWithVehicle[]> {
   const q = query.toUpperCase().trim();
   try {
     const rows = await db.parkingSlot.findMany({
       where: {
         active: true,
         OR: [
-          { slotNumber: { contains: q, mode: "insensitive" } },
-          {
-            vehicle: {
-              OR: [
-                { displayPlate: { contains: q, mode: "insensitive" } },
-                { normalizedPlate: { contains: q, mode: "insensitive" } },
-              ],
-            },
-          },
+          { slotNumber: { contains: q, mode: "insensitive" as const } },
+          ...(sanitizeForDriver
+            ? []
+            : [
+                {
+                  vehicle: {
+                    OR: [
+                      { displayPlate: { contains: q, mode: "insensitive" as const } },
+                      { normalizedPlate: { contains: q, mode: "insensitive" as const } },
+                    ],
+                  },
+                },
+              ]),
         ],
       },
       include: { vehicle: { select: vehicleSelect } },
       orderBy: [{ zoneId: "asc" }, { row: "asc" }, { position: "asc" }],
       take: 50,
     });
-    return rows.map(mapPrismaSlot);
+    return rows.map((r) => mapPrismaSlot(r, sanitizeForDriver));
   } catch {
     return devDataStore.slots
       .filter((s) => {
         if (!s.active) return false;
         if (s.slotNumber.toUpperCase().includes(q)) return true;
-        if (s.vehicleId) {
+        if (!sanitizeForDriver && s.vehicleId) {
           const v = devDataStore.vehicles.find((v2) => v2.id === s.vehicleId);
           if (
             v &&
@@ -293,19 +380,20 @@ export async function searchSlots(query: string): Promise<SlotWithVehicle[]> {
         return false;
       })
       .slice(0, 50)
-      .map(enrichMockSlot);
+      .map((s) => enrichMockSlot(s, sanitizeForDriver));
   }
 }
 
 /** Zone availability summary for all zones */
-export async function getZoneAvailabilitySummary(): Promise<
-  ZoneAvailability[]
-> {
+export async function getZoneAvailabilitySummary(): Promise<ZoneAvailability[]> {
   try {
     const zones = await db.parkingZone.findMany({
       where: { active: true },
       include: {
-        slots: { where: { active: true }, select: { status: true } },
+        slots: {
+          where: { active: true },
+          select: { status: true, slotType: true },
+        },
       },
       orderBy: { code: "asc" },
     });
@@ -323,6 +411,18 @@ export async function getZoneAvailabilitySummary(): Promise<
       const outOfService = z.slots.filter(
         (s) => s.status === SlotStatus.OUT_OF_SERVICE,
       ).length;
+      const accessibleAvailable = z.slots.filter(
+        (s) => s.status === SlotStatus.AVAILABLE && (s.slotType as SlotType) === SlotType.ACCESSIBLE,
+      ).length;
+      const evAvailable = z.slots.filter(
+        (s) => s.status === SlotStatus.AVAILABLE && (s.slotType as SlotType) === SlotType.EV,
+      ).length;
+      const occupancyPercent =
+        total > 0 ? Math.round((occupied / total) * 100) : 0;
+      let status: "AVAILABLE" | "LIMITED" | "FULL" = "AVAILABLE";
+      if (occupancyPercent >= 95 || available === 0) status = "FULL";
+      else if (occupancyPercent >= 75) status = "LIMITED";
+
       return {
         zoneId: z.id,
         zoneCode: z.code,
@@ -332,8 +432,10 @@ export async function getZoneAvailabilitySummary(): Promise<
         occupied,
         reserved,
         outOfService,
-        occupancyPercent:
-          total > 0 ? Math.round((occupied / total) * 100) : 0,
+        occupancyPercent,
+        accessibleAvailable,
+        evAvailable,
+        status,
       };
     });
   } catch {
@@ -356,6 +458,18 @@ export async function getZoneAvailabilitySummary(): Promise<
         const outOfService = zSlots.filter(
           (s) => s.status === SlotStatus.OUT_OF_SERVICE,
         ).length;
+        const accessibleAvailable = zSlots.filter(
+          (s) => s.status === SlotStatus.AVAILABLE && s.slotType === SlotType.ACCESSIBLE,
+        ).length;
+        const evAvailable = zSlots.filter(
+          (s) => s.status === SlotStatus.AVAILABLE && s.slotType === SlotType.EV,
+        ).length;
+        const occupancyPercent =
+          total > 0 ? Math.round((occupied / total) * 100) : 0;
+        let status: "AVAILABLE" | "LIMITED" | "FULL" = "AVAILABLE";
+        if (occupancyPercent >= 95 || available === 0) status = "FULL";
+        else if (occupancyPercent >= 75) status = "LIMITED";
+
         return {
           zoneId: z.id,
           zoneCode: z.code,
@@ -365,9 +479,36 @@ export async function getZoneAvailabilitySummary(): Promise<
           occupied,
           reserved,
           outOfService,
-          occupancyPercent:
-            total > 0 ? Math.round((occupied / total) * 100) : 0,
+          occupancyPercent,
+          accessibleAvailable,
+          evAvailable,
+          status,
         };
       });
   }
+}
+
+/** Get overall campus parking counters calculated directly from slot records */
+export async function getCampusOccupancyCounters(): Promise<CampusOccupancyCounters> {
+  const zones = await getZoneAvailabilitySummary();
+  const total = zones.reduce((sum, z) => sum + z.total, 0);
+  const available = zones.reduce((sum, z) => sum + z.available, 0);
+  const occupied = zones.reduce((sum, z) => sum + z.occupied, 0);
+  const reserved = zones.reduce((sum, z) => sum + z.reserved, 0);
+  const outOfService = zones.reduce((sum, z) => sum + z.outOfService, 0);
+  const accessibleAvailable = zones.reduce((sum, z) => sum + z.accessibleAvailable, 0);
+  const evAvailable = zones.reduce((sum, z) => sum + z.evAvailable, 0);
+  const occupancyPercent = total > 0 ? Math.round((occupied / total) * 100) : 0;
+
+  return {
+    total,
+    available,
+    occupied,
+    reserved,
+    outOfService,
+    occupancyPercent,
+    accessibleAvailable,
+    evAvailable,
+    lastUpdated: new Date().toISOString(),
+  };
 }

@@ -1,6 +1,6 @@
 import { db } from "@/lib/db";
 import { devDataStore } from "@/lib/mock-data";
-import { ViolationStatus } from "@prisma/client";
+import { ViolationStatus, SlotStatus } from "@prisma/client";
 
 export interface AnalyticsFilter {
   timeRange?: "today" | "7d" | "30d" | "custom";
@@ -357,13 +357,17 @@ export async function getAdminDashboardAnalytics(
     else if (z.code === "C1") simulatedBaseline = Math.round(z.totalSlots * 0.45);
     else if (z.code === "R1") simulatedBaseline = Math.round(z.totalSlots * 0.20);
 
-    const occupiedSlots = Math.min(
-      z.totalSlots,
-      Math.max(netCurrent, simulatedBaseline)
-    );
-    const availableSlots = Math.max(0, z.totalSlots - occupiedSlots);
+    // Derive occupancy directly from actual slot records when available for cross-module consistency
+    const actualSlots = devDataStore.slots.filter((s) => s.zoneId === z.id && s.active);
+    const zTotal = actualSlots.length > 0 ? actualSlots.length : z.totalSlots;
+    const occupiedSlots =
+      actualSlots.length > 0
+        ? actualSlots.filter((s) => s.status === SlotStatus.OCCUPIED).length
+        : Math.min(z.totalSlots, Math.max(netCurrent, simulatedBaseline));
+
+    const availableSlots = Math.max(0, zTotal - occupiedSlots);
     const occupancyRate =
-      z.totalSlots > 0 ? Math.round((occupiedSlots / z.totalSlots) * 1000) / 10 : 0;
+      zTotal > 0 ? Math.round((occupiedSlots / zTotal) * 1000) / 10 : 0;
 
     let status: "NORMAL" | "BUSY" | "OVERCROWDED" = "NORMAL";
     if (occupancyRate >= 85) status = "OVERCROWDED";
@@ -373,7 +377,7 @@ export async function getAdminDashboardAnalytics(
       zoneId: z.id,
       zoneCode: z.code,
       zoneName: z.name,
-      totalSlots: z.totalSlots,
+      totalSlots: zTotal,
       occupiedSlots,
       availableSlots,
       occupancyRate,
