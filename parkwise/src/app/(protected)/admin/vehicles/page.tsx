@@ -2,12 +2,9 @@
 
 import { useEffect, useState } from "react";
 import {
-  Car,
-  Upload,
   Plus,
   Search,
   CheckCircle2,
-  AlertTriangle,
   FileSpreadsheet,
 } from "lucide-react";
 import {
@@ -87,8 +84,28 @@ export default function AdminVehiclesPage() {
   }
 
   useEffect(() => {
-    loadData();
-  }, []);
+    let ignore = false;
+    async function init() {
+      try {
+        const [vRes, zRes] = await Promise.all([
+          fetch(`/api/vehicles${searchQuery ? `?q=${encodeURIComponent(searchQuery)}` : ""}`),
+          fetch("/api/parking-zones"),
+        ]);
+        const vJson = await vRes.json();
+        const zJson = await zRes.json();
+        if (!ignore && vJson.data) setVehicles(vJson.data);
+        if (!ignore && zJson.data) setZones(zJson.data);
+      } catch (err) {
+        console.error(err);
+      } finally {
+        if (!ignore) setLoading(false);
+      }
+    }
+    init();
+    return () => {
+      ignore = true;
+    };
+  }, [searchQuery]);
 
   async function handleCreateSingle(e: React.FormEvent) {
     e.preventDefault();
@@ -152,7 +169,7 @@ export default function AdminVehiclesPage() {
         ownerReference: cols[1] || undefined,
         vehicleType: cols[2] || undefined,
         allowedZoneCode: cols[3] || undefined,
-        permitStatus: (cols[4] as any) || "ACTIVE",
+        permitStatus: (cols[4] as "ACTIVE" | "SUSPENDED" | "EXPIRED" | "REVOKED") || "ACTIVE",
       });
     }
 

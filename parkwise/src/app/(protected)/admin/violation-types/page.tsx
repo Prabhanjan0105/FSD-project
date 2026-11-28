@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { AlertTriangle, Plus, IndianRupee } from "lucide-react";
+import { Plus } from "lucide-react";
 import {
   Button,
   Input,
@@ -16,12 +16,14 @@ import {
   Badge,
 } from "@/components/ui";
 
+type Severity = "LOW" | "MEDIUM" | "HIGH" | "CRITICAL";
+
 interface ViolationType {
   id: string;
   code: string;
   name: string;
   description?: string | null;
-  severity: "LOW" | "MEDIUM" | "HIGH" | "CRITICAL";
+  severity: Severity;
   warningAmount?: number | null;
   fineAmount?: number | null;
   active: boolean;
@@ -55,7 +57,22 @@ export default function AdminViolationTypesPage() {
   }
 
   useEffect(() => {
-    loadTypes();
+    let ignore = false;
+    async function init() {
+      try {
+        const res = await fetch("/api/violation-types");
+        const json = await res.json();
+        if (!ignore && json.data) setTypes(json.data);
+      } catch (err) {
+        console.error(err);
+      } finally {
+        if (!ignore) setLoading(false);
+      }
+    }
+    init();
+    return () => {
+      ignore = true;
+    };
   }, []);
 
   async function handleCreate(e: React.FormEvent) {
@@ -202,7 +219,7 @@ export default function AdminViolationTypesPage() {
                 <Select
                   id="vtSev"
                   value={severity}
-                  onChange={(e) => setSeverity(e.target.value as any)}
+                  onChange={(e) => setSeverity(e.target.value as Severity)}
                 >
                   <option value="LOW">LOW</option>
                   <option value="MEDIUM">MEDIUM</option>

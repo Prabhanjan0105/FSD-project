@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Users, Plus, Shield, Mail, Key } from "lucide-react";
+import { Plus } from "lucide-react";
 import {
   Button,
   Input,
@@ -55,7 +55,22 @@ export default function AdminUsersPage() {
   }
 
   useEffect(() => {
-    loadUsers();
+    let ignore = false;
+    async function init() {
+      try {
+        const res = await fetch("/api/users");
+        const json = await res.json();
+        if (!ignore && json.data) setUsers(json.data);
+      } catch (err) {
+        console.error(err);
+      } finally {
+        if (!ignore) setLoading(false);
+      }
+    }
+    init();
+    return () => {
+      ignore = true;
+    };
   }, []);
 
   async function handleCreateUser(e: React.FormEvent) {

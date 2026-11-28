@@ -5,11 +5,6 @@ import {
   Car,
   AlertTriangle,
   Shield,
-  FileText,
-  Clock,
-  CheckCircle2,
-  Calendar,
-  ChevronRight,
   MapPin,
 } from "lucide-react";
 import {
@@ -19,12 +14,12 @@ import {
   CardTitle,
   CardDescription,
   CardContent,
-  CardFooter,
   Badge,
   Textarea,
   Label,
 } from "@/components/ui";
 import { getStatusColor, getStatusLabel } from "@/lib/violations/state-machine";
+import { ViolationStatus } from "@prisma/client";
 
 interface Vehicle {
   id: string;
@@ -81,7 +76,29 @@ export default function OwnerDashboard() {
   }
 
   useEffect(() => {
-    loadData();
+    let ignore = false;
+    async function init() {
+      try {
+        const [vehRes, violRes] = await Promise.all([
+          fetch("/api/vehicles"),
+          fetch("/api/violations"),
+        ]);
+
+        const vehJson = await vehRes.json();
+        const violJson = await violRes.json();
+
+        if (!ignore && vehJson.data) setVehicles(vehJson.data);
+        if (!ignore && violJson.data) setViolations(violJson.data);
+      } catch (err) {
+        console.error(err);
+      } finally {
+        if (!ignore) setLoading(false);
+      }
+    }
+    init();
+    return () => {
+      ignore = true;
+    };
   }, []);
 
   async function handleFileAppeal() {
@@ -328,10 +345,10 @@ export default function OwnerDashboard() {
                         </span>
                         <span
                           className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${getStatusColor(
-                            viol.status as any
+                            viol.status as ViolationStatus
                           )}`}
                         >
-                          {getStatusLabel(viol.status as any)}
+                          {getStatusLabel(viol.status as ViolationStatus)}
                         </span>
                       </div>
                       <p className="text-sm text-gray-700 mt-1 ml-8">

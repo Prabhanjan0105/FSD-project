@@ -9,10 +9,6 @@ import {
   Plus,
   Eye,
   ChevronLeft,
-  Calendar,
-  CheckCircle2,
-  Clock,
-  Car,
 } from "lucide-react";
 import {
   Button,
@@ -23,7 +19,6 @@ import {
   CardTitle,
   CardDescription,
   CardContent,
-  Badge,
 } from "@/components/ui";
 import { getStatusColor, getStatusLabel } from "@/lib/violations/state-machine";
 import { ViolationStatus } from "@prisma/client";
@@ -68,7 +63,26 @@ export default function EnforcementHistoryPage() {
   }
 
   useEffect(() => {
-    loadReports();
+    let ignore = false;
+    async function init() {
+      try {
+        const q = new URLSearchParams();
+        q.set("myReports", "true");
+        if (statusFilter !== "ALL") q.set("status", statusFilter);
+
+        const res = await fetch(`/api/violations?${q.toString()}`);
+        const json = await res.json();
+        if (!ignore && json.data) setReports(json.data);
+      } catch (err) {
+        console.error(err);
+      } finally {
+        if (!ignore) setLoading(false);
+      }
+    }
+    init();
+    return () => {
+      ignore = true;
+    };
   }, [statusFilter]);
 
   return (

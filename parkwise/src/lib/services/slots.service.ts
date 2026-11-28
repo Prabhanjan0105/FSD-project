@@ -150,12 +150,19 @@ export async function getSlotsByZone(
 ): Promise<SlotWithVehicle[]> {
   const sanitize = options?.sanitizeForDriver ?? false;
   try {
+    let resolvedZoneId = zoneId;
+    if (zoneId.startsWith("zone-") || zoneId.length <= 4) {
+      const code = zoneId.replace("zone-", "").toUpperCase();
+      const zMatch = await db.parkingZone.findFirst({ where: { code } });
+      if (zMatch) resolvedZoneId = zMatch.id;
+    }
+
     const whereClause: {
       zoneId: string;
       active: boolean;
       status?: SlotStatus;
       slotType?: SlotType;
-    } = { zoneId, active: true };
+    } = { zoneId: resolvedZoneId, active: true };
 
     if (options?.status) whereClause.status = options.status;
     if (options?.slotType) whereClause.slotType = options.slotType;
@@ -165,11 +172,16 @@ export async function getSlotsByZone(
       include: { vehicle: { select: vehicleSelect } },
       orderBy: [{ row: "asc" }, { position: "asc" }],
     });
+    if (rows.length === 0 && !options?.status && !options?.slotType) {
+      throw new Error("No slots in DB, fallback to devDataStore");
+    }
     return rows.map((r) => mapPrismaSlot(r, sanitize));
   } catch {
+    const code = zoneId.replace("zone-", "").toLowerCase();
     return devDataStore.slots
       .filter((s) => {
-        if (s.zoneId !== zoneId || !s.active) return false;
+        const matchesZone = s.zoneId === zoneId || s.zoneId === `zone-${code}`;
+        if (!matchesZone || !s.active) return false;
         if (options?.status && s.status !== options.status) return false;
         if (options?.slotType && (s.slotType ?? SlotType.STANDARD) !== options.slotType) return false;
         return true;
@@ -189,7 +201,11 @@ export async function getSlotById(
       where: { id: slotId },
       include: { vehicle: { select: vehicleSelect } },
     });
-    return r ? mapPrismaSlot(r, sanitizeForDriver) : null;
+    if (!r) {
+      const s = devDataStore.slots.find((sl) => sl.id === slotId);
+      return s ? enrichMockSlot(s, sanitizeForDriver) : null;
+    }
+    return mapPrismaSlot(r, sanitizeForDriver);
   } catch {
     const s = devDataStore.slots.find((sl) => sl.id === slotId);
     return s ? enrichMockSlot(s, sanitizeForDriver) : null;
@@ -397,6 +413,10 @@ export async function getZoneAvailabilitySummary(): Promise<ZoneAvailability[]> 
       },
       orderBy: { code: "asc" },
     });
+    const totalDBSlots = zones.reduce((sum, z) => sum + z.slots.length, 0);
+    if (totalDBSlots === 0) {
+      throw new Error("No slots in DB, fallback to devDataStore");
+    }
     return zones.map((z) => {
       const total = z.slots.length || z.totalSlots;
       const available = z.slots.filter(

@@ -8,8 +8,6 @@ import {
   Clock,
   CheckCircle2,
   ChevronRight,
-  ShieldAlert,
-  Sparkles,
 } from "lucide-react";
 import {
   Button,

@@ -21,7 +21,7 @@ import { SlotWithVehicle } from "@/lib/services/slots.service";
 import { SlotStatus } from "@prisma/client";
 
 export default function AdminZonesPage() {
-  const [selectedZoneId, setSelectedZoneId] = useState<string | null>("zone-a1");
+  const [selectedZoneId, setSelectedZoneId] = useState<string | null>(null);
   const [statusFilter, setStatusFilter] = useState<string>("ALL");
   const [slotTypeFilter, setSlotTypeFilter] = useState<string>("ALL");
   const [searchQuery, setSearchQuery] = useState("");
@@ -53,6 +53,10 @@ export default function AdminZonesPage() {
     pollingIntervalMs: 5000,
   });
 
+  // Effective zone id and active zone metadata
+  const currentZoneId = selectedZoneId || (zones.length > 0 ? zones[0].zoneId : "");
+  const activeZone = zones.find((z) => z.zoneId === currentZoneId) || zones[0];
+
   // Filter slots locally if searching by query
   const displayedSlots = React.useMemo(() => {
     if (!searchQuery.trim()) return slots;
@@ -63,9 +67,6 @@ export default function AdminZonesPage() {
         (s.vehicle?.displayPlate && s.vehicle.displayPlate.toUpperCase().includes(q)),
     );
   }, [slots, searchQuery]);
-
-  // Active Zone metadata
-  const activeZone = zones.find((z) => z.zoneId === selectedZoneId) || zones[0];
 
   // Admin slot action handler: Update status
   const handleSlotStatusChange = async (

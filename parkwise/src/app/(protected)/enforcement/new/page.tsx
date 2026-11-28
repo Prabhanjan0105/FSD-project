@@ -4,11 +4,9 @@ import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import {
   Camera,
-  Upload,
   AlertTriangle,
   CheckCircle2,
   Clock,
-  Car,
   ChevronLeft,
 } from "lucide-react";
 import {
@@ -106,8 +104,10 @@ export default function NewViolationReportPage() {
   useEffect(() => {
     const trimmed = plateInput.trim();
     if (trimmed.length < 3) {
-      setLookup(null);
-      return;
+      const timer = setTimeout(() => {
+        setLookup(null);
+      }, 0);
+      return () => clearTimeout(timer);
     }
 
     const timer = setTimeout(async () => {

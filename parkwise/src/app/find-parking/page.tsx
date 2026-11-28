@@ -19,10 +19,13 @@ import { SlotWithVehicle } from "@/lib/services/slots.service";
 import { SlotStatus, SlotType } from "@prisma/client";
 
 export default function FindParkingPage() {
-  const [selectedZoneId, setSelectedZoneId] = useState<string>("zone-a1");
+  const [selectedZoneId, setSelectedZoneId] = useState<string>("");
   const [typeFilter, setTypeFilter] = useState<"ALL" | "ACCESSIBLE" | "EV">("ALL");
   const [selectedSlot, setSelectedSlot] = useState<SlotWithVehicle | null>(null);
   const [sortBy, setSortBy] = useState<"MOST_AVAILABLE" | "LEAST_BUSY">("MOST_AVAILABLE");
+
+  // Determine effective zone ID (or first available zone)
+  const effectiveZoneId = selectedZoneId;
 
   // Connect live data with driver mode (sanitizes private vehicle details)
   const {
@@ -34,13 +37,14 @@ export default function FindParkingPage() {
     secondsSinceUpdate,
     refresh,
   } = useLiveParking({
-    zoneId: selectedZoneId,
+    zoneId: effectiveZoneId || (undefined as unknown as string),
     driverMode: true,
     pollingIntervalMs: 5000,
   });
 
   // Active Zone metadata
-  const activeZone = zones.find((z) => z.zoneId === selectedZoneId) || zones[0];
+  const currentZoneId = effectiveZoneId || (zones.length > 0 ? zones[0].zoneId : "");
+  const activeZone = zones.find((z) => z.zoneId === currentZoneId) || zones[0];
 
   // Filter available bays in active zone
   const availableBays = useMemo(() => {

@@ -257,6 +257,35 @@ async function main() {
 
   console.log(`✅ Created ${vehicles.length} vehicles`);
 
+  // ── Parking Slots ──────────────────────────────────────────────
+  const { devDataStore } = await import("../src/lib/mock-data");
+  console.log(`Seeding ${devDataStore.slots.length} parking slots...`);
+
+  const zoneMap = new Map(zones.map((z) => [z.code, z.id]));
+  const slotData = devDataStore.slots.map((s) => {
+    const zCode = s.zoneId.replace("zone-", "").toUpperCase();
+    const dbZoneId = zoneMap.get(zCode) || zones[0].id;
+    return {
+      slotNumber: s.slotNumber,
+      row: s.row,
+      position: s.position,
+      zoneId: dbZoneId,
+      status: s.status,
+      slotType: s.slotType,
+      active: s.active,
+      entryTime: s.entryTime,
+      reservedBy: s.reservedBy,
+      reservedUntil: s.reservedUntil,
+    };
+  });
+
+  await prisma.parkingSlot.deleteMany();
+  await prisma.parkingSlot.createMany({
+    data: slotData,
+    skipDuplicates: true,
+  });
+  console.log(`✅ Seeded ${slotData.length} parking slots`);
+
   console.log("\n🎉 Seed complete!\n");
   console.log("Demo credentials:");
   console.log("  Admin:       admin@parkwise.edu / admin123");

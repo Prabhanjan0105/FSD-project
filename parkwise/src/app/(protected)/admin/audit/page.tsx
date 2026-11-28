@@ -1,14 +1,13 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ScrollText, Filter, Clock, ShieldCheck, User } from "lucide-react";
+import { Clock, ShieldCheck, User } from "lucide-react";
 import {
   Card,
   CardHeader,
   CardTitle,
   CardDescription,
   CardContent,
-  Badge,
 } from "@/components/ui";
 
 interface AuditLogEntry {

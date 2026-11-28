@@ -5,9 +5,6 @@ import {
   Shield,
   CheckCircle,
   XCircle,
-  Clock,
-  Car,
-  AlertCircle,
 } from "lucide-react";
 import {
   Button,
@@ -61,7 +58,22 @@ export default function ReviewAppealsPage() {
   }
 
   useEffect(() => {
-    loadAppeals();
+    let ignore = false;
+    async function init() {
+      try {
+        const res = await fetch("/api/appeals");
+        const json = await res.json();
+        if (!ignore && json.data) setAppeals(json.data);
+      } catch (err) {
+        console.error(err);
+      } finally {
+        if (!ignore) setLoading(false);
+      }
+    }
+    init();
+    return () => {
+      ignore = true;
+    };
   }, []);
 
   async function handleDecision(status: "UPHELD" | "REJECTED") {

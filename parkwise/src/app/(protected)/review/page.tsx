@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import {
-  ClipboardCheck,
   CheckCircle,
   XCircle,
   HelpCircle,
@@ -23,7 +22,6 @@ import {
   CardTitle,
   CardDescription,
   CardContent,
-  CardFooter,
   Badge,
 } from "@/components/ui";
 import { getStatusColor, getStatusLabel } from "@/lib/violations/state-machine";
@@ -85,7 +83,25 @@ export default function ReviewQueuePage() {
   }
 
   useEffect(() => {
-    fetchQueue();
+    let ignore = false;
+    async function init() {
+      try {
+        const q = new URLSearchParams();
+        if (statusFilter && statusFilter !== "ALL") q.set("status", statusFilter);
+
+        const res = await fetch(`/api/violations?${q.toString()}`);
+        const json = await res.json();
+        if (!ignore && json.data) setViolations(json.data);
+      } catch (err) {
+        console.error("Failed to load review queue", err);
+      } finally {
+        if (!ignore) setLoading(false);
+      }
+    }
+    init();
+    return () => {
+      ignore = true;
+    };
   }, [statusFilter]);
 
   async function handleDecision(action: "APPROVED" | "REJECTED" | "CLARIFICATION_REQUESTED") {
